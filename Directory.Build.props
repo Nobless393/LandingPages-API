@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    Versiones mínimas de dependencias indirectas con vulnerabilidades conocidas
+    (las traen MediatR, Serilog y MailKit). Revisa con: dotnet list package, opciones vulnerable e include-transitive
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'LandingPages.Tests'">
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+</Project>

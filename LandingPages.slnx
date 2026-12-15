@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="docker-compose.yml" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="LandingPages.Api/LandingPages.Api.csproj" />
+  <Project Path="LandingPages.Application/LandingPages.Application.csproj" />
+  <Project Path="LandingPages.Contracts/LandingPages.Contracts.csproj" />
+  <Project Path="LandingPages.Domain/LandingPages.Domain.csproj" />
+  <Project Path="LandingPages.Infrastructure/LandingPages.Infrastructure.csproj" />
+  <Project Path="LandingPages.Persistence/LandingPages.Persistence.csproj" />
+  <Project Path="LandingPages.Tests/LandingPages.Tests.csproj" />
+</Solution>
