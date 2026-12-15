@@ -7,7 +7,7 @@ namespace LandingPages.Contracts.Landings.Errors
         public static Error LandingNotFound
             => Error.NotFound("Landing no encontrada.");
         public static Error LandingAlreadyExist
-            => Error.BadRequest("Ya existe una landing con el mismo nombre");
+            => Error.Conflict("Ya existe una landing con el mismo nombre");
         public static Error LandingExistIsVisible
             => Error.BadRequest("Ya existe una landing visible.");
 

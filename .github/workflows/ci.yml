@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restaurar
+        run: dotnet restore LandingPages.Tests/LandingPages.Tests.csproj
+
+      - name: Compilar
+        run: dotnet build LandingPages.Tests/LandingPages.Tests.csproj --no-restore -c Release
+
+      - name: Pruebas con cobertura
+        run: >
+          dotnet test LandingPages.Tests/LandingPages.Tests.csproj --no-build -c Release
+          --collect "XPlat Code Coverage" --settings LandingPages.Tests/coverage.runsettings
+          --results-directory TestResults --logger "trx;LogFileName=resultados.trx"
+
+      - name: Comprobar paquetes vulnerables
+        run: |
+          dotnet list LandingPages.Api/LandingPages.Api.csproj package --vulnerable --include-transitive | tee vuln.txt
+          ! grep -q ">" vuln.txt
+
+      - name: Publicar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-pruebas
+          path: TestResults

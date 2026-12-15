@@ -6,116 +6,20 @@ using System.Text.Json.Nodes;
 
 namespace LandingPages.Tests
 {
-    public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
+    public class ApiTests(ApiFactory factory) : ApiTestBase(factory), IClassFixture<ApiFactory>
     {
-        private readonly ApiFactory _factory = factory;
+        private Task<Setup> CreateProductCampaignAndLandingAsync(HttpClient admin) => CreateSetupAsync(admin);
 
-        // ---------- utilidades ----------
-
-        private HttpClient Anonymous() => _factory.CreateClient();
-
-        private HttpClient WithApiKey()
+        private new async Task<(Guid UserId, string Password)> CreateUserAsync(HttpClient admin, string roleName, int? campaignId)
         {
-            var client = _factory.CreateClient();
-            client.DefaultRequestHeaders.Add("X-Api-Key", ApiFactory.ApiKey);
-            return client;
-        }
-
-        private async Task<HttpClient> AsUserAsync(string userName, string password)
-        {
-            var login = await Anonymous().PostAsJsonAsync("/api/v1/auth/login", new { userName, password });
-            Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-            var body = await login.Content.ReadFromJsonAsync<JsonObject>();
-            var client = _factory.CreateClient();
-            client.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", body!["accessToken"]!.GetValue<string>());
-            return client;
-        }
-
-        private Task<HttpClient> AsAdminAsync() => AsUserAsync(ApiFactory.AdminUser, ApiFactory.AdminPassword);
-
-        private static async Task<JsonNode> ReadAsync(HttpResponseMessage response)
-            => JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
-
-        private record Setup(int ProductId, int CampaignId, Guid LandingId, string ProductName);
-
-        private async Task<Setup> CreateProductCampaignAndLandingAsync(HttpClient admin)
-        {
-            var suffix = Guid.NewGuid().ToString("N")[..8];
-            var productName = $"Producto-{suffix}";
-
-            var product = await admin.PostAsJsonAsync("/api/v1/product/", new { name = productName });
-            Assert.Equal(HttpStatusCode.Created, product.StatusCode);
-            var productId = (await ReadAsync(product))["id"]!.GetValue<int>();
-
-            var campaign = await admin.PostAsJsonAsync("/api/v1/campaign/addcampaign",
-                new { name = $"Campaña-{suffix}", isActive = true, productId });
-            Assert.Equal(HttpStatusCode.Created, campaign.StatusCode);
-            var campaignId = (await ReadAsync(campaign)).GetValue<int>();
-
-            // Landing SIN imagen (antes daba error 500).
-            using var form = new MultipartFormDataContent
-            {
-                { new StringContent($"landing-{suffix}"), "TemplateName" },
-                { new StringContent("Título"), "Title" },
-                { new StringContent("Descripción"), "Description" },
-                { new StringContent("{\"fields\":[\"nombre\",\"email\"]}"), "FormDefinitionJson" },
-                { new StringContent("true"), "State" },
-                { new StringContent(campaignId.ToString()), "CampaignId" }
-            };
-            var landing = await admin.PostAsync("/api/v1/landing/addlanding", form);
-            Assert.Equal(HttpStatusCode.Created, landing.StatusCode);
-            var landingId = (await ReadAsync(landing))["landingId"]!.GetValue<Guid>();
-
-            var visible = await admin.PutAsJsonAsync($"/api/v1/landingPW/{landingId}", new { isVisible = true });
-            Assert.Equal(HttpStatusCode.OK, visible.StatusCode);
-
-            return new Setup(productId, campaignId, landingId, productName);
+            var user = campaignId is int id
+                ? await base.CreateUserAsync(admin, roleName, id)
+                : await base.CreateUserAsync(admin, roleName);
+            return (user.UserId, $"{user.UserName}|{user.Password}");
         }
 
         private static object NewLead(Guid? landingId = null, int? productId = null, string json = "{\"nombre\":\"Ana\",\"email\":\"ana@test.com\"}")
-            => new
-            {
-                landingId,
-                campaignId = (int?)null,
-                assignedTo = (Guid?)null,
-                managementLeadId = 0,
-                responseDataJson = json,
-                productId,
-                hasAcceptedTerms = true
-            };
-
-        private async Task<(Guid UserId, string Password)> CreateUserAsync(HttpClient admin, string roleName, int? campaignId)
-        {
-            var roles = await ReadAsync(await admin.GetAsync("/api/v1/role/getroles"));
-            var roleId = roles.AsArray().First(r => r!["normalizedName"]!.GetValue<string>() == roleName)!["roleId"]!.GetValue<Guid>();
-
-            var userName = $"{roleName.ToLower()}{Guid.NewGuid().ToString("N")[..6]}";
-            var register = await admin.PostAsJsonAsync("/api/v1/user/registeruser", new
-            {
-                names = "Test",
-                lastNames = "User",
-                userName,
-                email = $"{userName}@test.com",
-                roleId
-            });
-            Assert.Equal(HttpStatusCode.OK, register.StatusCode);
-            var body = await ReadAsync(register);
-            var userId = body["userId"]!.GetValue<Guid>();
-            var password = body["temporaryPassword"]!.GetValue<string>();
-
-            if (campaignId is int id)
-            {
-                var update = await admin.PutAsJsonAsync("/api/v1/user/updateuser", new
-                {
-                    userId, roleId, email = $"{userName}@test.com", name = "Test", lastName = "User",
-                    userName, isActive = true, campaignIds = new[] { id }
-                });
-                Assert.Equal(HttpStatusCode.OK, update.StatusCode);
-            }
-
-            return (userId, $"{userName}|{password}");
-        }
+            => ApiTestBase.NewLead(landingId: landingId, productId: productId, json: json);
 
         // ---------- tests ----------
 

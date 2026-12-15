@@ -37,6 +37,17 @@ namespace LandingPages.Persistence
         // varchar(max) es propio de SQL Server; otros proveedores (SQLite en los tests) usan su tipo por defecto.
         private string? TextColumnType => Database.IsSqlServer() ? "varchar(max)" : null;
 
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            // SQLite (usado en los tests) no sabe ordenar ni comparar DateTimeOffset: se guarda como número.
+            // En SQL Server no cambia nada.
+            if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+            {
+                configurationBuilder.Properties<DateTimeOffset>()
+                    .HaveConversion<Microsoft.EntityFrameworkCore.Storage.ValueConversion.DateTimeOffsetToBinaryConverter>();
+            }
+        }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             builder.HasDefaultSchema("LAN");

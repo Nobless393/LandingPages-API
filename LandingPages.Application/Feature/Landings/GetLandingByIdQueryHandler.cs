@@ -1,3 +1,4 @@
+using LandingPages.Contracts.Landings.Errors;
 using LandingPages.Application.Abstractions.Messaging;
 using LandingPages.Contracts.Campaigns;
 using LandingPages.Contracts.Landings;
@@ -25,6 +26,9 @@ namespace LandingPages.Application.Feature.Landings
                 .AsNoTracking()
                 .FirstOrDefaultAsync(l => l.Id == request.LandingId, cancellationToken);
 
+            if (landing is null)
+                return LandingErrors.LandingNotFound;
+
             return Result.Success(new LandingProd(
                 landing.Id,
                 landing.TemplateName,
@@ -36,8 +40,8 @@ namespace LandingPages.Application.Feature.Landings
                 landing.FormDefinitionJson,
                 new CampaignNoProdDto(
                     landing.CampaignId,
-                    landing.Campaign.ProductCampaigns.FirstOrDefault().Campaign.Name,
-                    landing.Campaign.ProductCampaigns.FirstOrDefault().Campaign.IsActive)
+                    landing.Campaign.Name,
+                    landing.Campaign.IsActive)
             ));
         }
     }

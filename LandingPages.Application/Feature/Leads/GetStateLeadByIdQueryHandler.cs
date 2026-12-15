@@ -1,3 +1,4 @@
+using LandingPages.Contracts.LeadStatusHistories.Errors;
 using LandingPages.Application.Abstractions.Messaging;
 using LandingPages.Contracts.Leads;
 using LandingPages.Domain.Common.Result;
@@ -21,6 +22,9 @@ namespace LandingPages.Application.Feature.Leads
                 .FindAsQueryable(src => src.Id == request.StateLeadId)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(l => l.Id == request.StateLeadId, cancellationToken);
+
+            if (leadState is null)
+                return LeadHistoriesErrors.StatusNotFound;
 
             return Result.Success(new StateLeadVm(
                 leadState.Id,

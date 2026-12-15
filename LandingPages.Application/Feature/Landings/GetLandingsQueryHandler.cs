@@ -33,8 +33,8 @@ namespace LandingPages.Application.Feature.Landings
                 response.FormDefinitionJson,
                 new CampaignNoProdDto(
                     response.CampaignId,
-                    response.Campaign.ProductCampaigns.FirstOrDefault().Campaign.Name,
-                    response.Campaign.ProductCampaigns.FirstOrDefault().Campaign.IsActive)
+                    response.Campaign.Name,
+                    response.Campaign.IsActive)
                 )).ToListAsync(cancellationToken);
 
             return Result.Success(landing);

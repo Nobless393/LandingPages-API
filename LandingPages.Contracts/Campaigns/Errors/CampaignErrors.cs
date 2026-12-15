@@ -5,7 +5,7 @@ namespace LandingPages.Contracts.Campaigns.Errors
     public class CampaignErrors
     {
         public static Error CampaignAlreadyExist
-            => Error.BadRequest("Ya existe una campaña con ese nombre");
+            => Error.Conflict("Ya existe una campaña con ese nombre");
 
         public static Error CampaignNotFound
             => Error.NotFound("Campaña no encontrada.");

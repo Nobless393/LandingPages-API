@@ -1,5 +1,7 @@
 # LandingPages API
 
+[![CI](https://github.com/Nobless393/LandingPages-API/actions/workflows/ci.yml/badge.svg)](https://github.com/Nobless393/LandingPages-API/actions/workflows/ci.yml)
+
 API REST en **.NET 8** para gestionar **campañas de marketing, landing pages y leads** (contactos que llegan desde los formularios de las landings), con un pequeño CRM para que los asesores gestionen cada lead.
 
 Proyecto personal de **Jason Alexander Castillo Rojas**.
@@ -22,8 +24,8 @@ Proyecto personal de **Jason Alexander Castillo Rojas**.
 | Datos | **Entity Framework Core 8** + SQL Server, migraciones |
 | Seguridad | ASP.NET Core Identity, **JWT** + refresh tokens, API key, políticas por rol, bloqueo por intentos fallidos, rate limiting |
 | Validación | **FluentValidation** (pipeline de MediatR) |
-| Otros | Serilog, MailKit (SMTP), ImageSharp, Docker |
-| Tests | xUnit + WebApplicationFactory (tests de integración con SQLite en memoria) |
+| Otros | Serilog, MailKit (SMTP), Docker (las imágenes se validan leyendo su cabecera, sin librerías externas) |
+| Tests | xUnit, FluentValidation.TestHelper, WebApplicationFactory + SQLite en memoria, coverlet, GitHub Actions |
 
 ## Estructura
 
@@ -34,7 +36,7 @@ LandingPages.Application     Casos de uso (commands/queries + handlers), validad
 LandingPages.Persistence     EF Core, repositorios, Identity, JWT, email SMTP, seeder
 LandingPages.Infrastructure  Punto de extensión para servicios externos
 LandingPages.Api             Endpoints (Carter), configuración, middleware
-LandingPages.Tests           Tests unitarios y de integración
+LandingPages.Tests           Pruebas unitarias (Unit/) y de integración (Integration/)
 ```
 
 ## Cómo arrancarlo
@@ -69,10 +71,23 @@ Al arrancar, la API aplica las migraciones y crea los roles, los estados de los 
 ### Tests
 
 ```bash
-dotnet test
+dotnet test LandingPages.Tests
 ```
 
-No hace falta SQL Server: los tests levantan la API completa con SQLite en memoria.
+**159 pruebas** y **~93 % de cobertura de líneas** (sin contar las migraciones). No hace falta SQL Server: los tests levantan la API completa con SQLite en memoria y sustituyen el SMTP por un buzón falso.
+
+| Tipo | Qué cubre |
+|---|---|
+| **Unitarias** (`Tests/Unit`) | Máquina de estados de los leads, reglas de acceso, validadores, validación de imágenes, API key, refresh tokens, JWT, `Result` y su mapeo a códigos HTTP, envío SMTP y almacenamiento de imágenes |
+| **Integración** (`Tests/Integration`) | Todos los flujos HTTP: login, bloqueo, refresh y cambio de contraseña; usuarios y roles; productos, campañas y landings (con imágenes); leads de punta a punta (llegada, aviso por email, asignación, estados, historial); permisos por rol; cookies; catálogos; rate limiting; Swagger y formato de errores |
+
+Para medir la cobertura:
+
+```bash
+dotnet test LandingPages.Tests --collect "XPlat Code Coverage" --settings LandingPages.Tests/coverage.runsettings
+```
+
+En cada push, **GitHub Actions** compila, ejecuta las pruebas y comprueba que no haya paquetes con vulnerabilidades conocidas.
 
 ## Configuración
 
