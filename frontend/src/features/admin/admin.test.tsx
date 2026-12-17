@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { Route, Routes, useLocation } from 'react-router-dom'
@@ -81,7 +81,7 @@ test('locked account shows API detail', async () => {
 
 test('guard redirects to login with next', async () => {
   renderWithProviders(<Admin />, { route: '/admin/campaigns' })
-  expect(await screen.findByTestId('where')).toHaveTextContent('/admin/login?next=%2Fadmin%2Fcampaigns')
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/login?next=%2Fadmin%2Fcampaigns'))
 })
 
 test('role not allowed sees permission message', async () => {
@@ -97,7 +97,7 @@ test('menu follows roles and logout clears session', async () => {
   await userEvent.click(screen.getByRole('button', { name: /Ana/ }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
   expect(tokenStore.get()).toBeNull()
-  expect(await screen.findByTestId('where')).toHaveTextContent('/admin/login')
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/login'))
 })
 
 test('change password', async () => {
@@ -128,6 +128,7 @@ test('change password mismatch', async () => {
 test('session cleared elsewhere (failed refresh) sends user to login', async () => {
   renderWithProviders(<Admin />, { route: '/admin/campaigns', session: makeSession(['Admin']) })
   await screen.findByText('Pantalla campañas')
-  tokenStore.clear()
-  expect(await screen.findByTestId('where')).toHaveTextContent('/admin/login')
+  act(() => tokenStore.clear())
+  // La redirección ocurre tras el re-render: hay que esperarla, no comprobarla al instante.
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/login'))
 })
