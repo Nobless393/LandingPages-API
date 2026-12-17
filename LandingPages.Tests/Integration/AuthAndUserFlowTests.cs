@@ -180,7 +180,7 @@ namespace LandingPages.Tests
         [InlineData(Roles.Agent)]
         [InlineData(Roles.Designer)]
         [InlineData(Roles.Manager)]
-        public async Task Only_admin_can_register_or_update_users(string role)
+        public async Task Users_cannot_create_their_own_role_or_promote_to_admin(string role)
         {
             var admin = await AsAdminAsync();
             var user = await CreateUserAsync(admin, role);

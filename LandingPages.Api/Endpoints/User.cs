@@ -23,15 +23,18 @@ namespace LandingPages.Api.Endpoints
                 .ProducesProblem(StatusCodes.Status400BadRequest)
                 .RequireAuthorization(Policies.AdminOrManager);
 
+            // Admin: cualquier rol. Manager: solo usuarios con rol Agent (se comprueba en AuthService).
             userGroup.MapPost("/registeruser", UserRegister)
                 .Produces<RegisterUserResponse>(StatusCodes.Status200OK)
+                .ProducesProblem(StatusCodes.Status403Forbidden)
                 .ProducesProblem(StatusCodes.Status409Conflict)
-                .RequireAuthorization(Policies.OnlyAdmin);
+                .RequireAuthorization(Policies.AdminOrManager);
 
             userGroup.MapPut("/updateuser", UpdateUser)
                 .Produces<UpdateUserResponse>(StatusCodes.Status200OK)
                 .ProducesProblem(StatusCodes.Status400BadRequest)
-                .RequireAuthorization(Policies.OnlyAdmin);
+                .ProducesProblem(StatusCodes.Status403Forbidden)
+                .RequireAuthorization(Policies.AdminOrManager);
         }
 
         public async Task<IResult> GetAllUsers(IAuthService authService)
