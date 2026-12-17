@@ -55,3 +55,9 @@ LandingPages.Api/Files/
 # Tests
 TestResults/
 *.trx
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/*.local
