@@ -5,5 +5,7 @@ namespace LandingPages.Contracts.Users.Auth
         string LastNames,
         string UserName,
         string Email,
-        Guid RoleId);
+        Guid RoleId,
+        // Opcional: campañas del usuario, para crearlo con ellas en una sola llamada.
+        List<int>? CampaignIds = null);
 }

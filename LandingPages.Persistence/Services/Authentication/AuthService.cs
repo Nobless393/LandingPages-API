@@ -4,6 +4,7 @@ using System.Text;
 using LandingPages.Application.Interfaces;
 using LandingPages.Contracts.Campaigns;
 using LandingPages.Contracts.Campaigns.Errors;
+using LandingPages.Contracts.Common.Constants;
 using LandingPages.Contracts.Product;
 using LandingPages.Contracts.Roles;
 using LandingPages.Contracts.Settings;
@@ -100,13 +101,25 @@ namespace LandingPages.Persistence.Services.Authentication
 
         public async Task<Result<RegisterUserResponse>> DomainRegister(DomainRegisterRequest request)
         {
+            // Primero el permiso: un manager que intenta crear otro rol recibe 403 sin más detalles.
+            var role = await _context.Roles.FirstOrDefaultAsync(r => r.Id == request.RoleId);
+            if (role is null)
+                return AuthErrors.RoleNotFound;
+
+            if (!CanAssignRole(role.Name))
+                return AuthErrors.ManagerCanOnlyManageAgents;
+
             var duplicateError = await CheckDuplicatesAsync(request.UserName, request.Email, excludeUserId: null);
             if (duplicateError is not null)
                 return duplicateError;
 
-            var role = await _context.Roles.FirstOrDefaultAsync(r => r.Id == request.RoleId);
-            if (role is null)
-                return AuthErrors.RoleNotFound;
+            var campaignIds = (request.CampaignIds ?? []).Where(id => id > 0).Distinct().ToList();
+            if (campaignIds.Count > 0)
+            {
+                var validCount = await _context.Campaigns.CountAsync(c => campaignIds.Contains(c.Id));
+                if (validCount != campaignIds.Count)
+                    return CampaignErrors.CampaignNotFound;
+            }
 
             var user = new User
             {
@@ -130,6 +143,16 @@ namespace LandingPages.Persistence.Services.Authentication
             var roleResult = await _userManager.AddToRoleAsync(user, role.Name!);
             if (!roleResult.Succeeded)
                 return Error.BadRequest(string.Join(" ", roleResult.Errors.Select(e => e.Description)));
+
+            if (campaignIds.Count > 0)
+            {
+                _context.UserCampaign.AddRange(campaignIds.Select(campaignId => new UserCampaign
+                {
+                    UserId = user.Id,
+                    CampaignId = campaignId
+                }));
+                await _context.SaveChangesAsync();
+            }
 
             await transaction.CommitAsync();
 
@@ -198,6 +221,25 @@ namespace LandingPages.Persistence.Services.Authentication
             var role = await _context.Roles.FindAsync(request.RoleId);
             if (role is null)
                 return AuthErrors.RoleNotFound;
+
+            // Un manager solo toca a quien ya es Agent, y solo puede dejarlo como Agent.
+            if (!_currentUser.IsInRole(Roles.Admin))
+            {
+                var currentRoles = await _userManager.GetRolesAsync(user);
+                var targetIsOnlyAgent = currentRoles.Count > 0 && currentRoles.All(r => r == Roles.Agent);
+                if (!targetIsOnlyAgent || !CanAssignRole(role.Name))
+                    return AuthErrors.ManagerCanOnlyManageAgents;
+            }
+
+            // El sistema nunca se queda sin un Admin activo (si no, nadie podría volver a gestionar usuarios).
+            var losesAdmin = role.Name != Roles.Admin || !request.IsActive;
+            if (losesAdmin && await _userManager.IsInRoleAsync(user, Roles.Admin))
+            {
+                var otherActiveAdmins = (await _userManager.GetUsersInRoleAsync(Roles.Admin))
+                    .Count(u => u.Id != user.Id && u.IsActive);
+                if (otherActiveAdmins == 0)
+                    return AuthErrors.LastActiveAdmin;
+            }
 
             var duplicateError = await CheckDuplicatesAsync(request.UserName, request.Email, excludeUserId: user.Id);
             if (duplicateError is not null)
@@ -268,6 +310,10 @@ namespace LandingPages.Persistence.Services.Authentication
                 UserName: user.UserName!,
                 NewlyAssignedCampaigns: newlyAssignedCampaigns);
         }
+
+        /// <summary>El Admin asigna cualquier rol; el resto (un Manager) solo el de Agent.</summary>
+        private bool CanAssignRole(string? roleName)
+            => _currentUser.IsInRole(Roles.Admin) || roleName == Roles.Agent;
 
         private Task<User?> FindUserWithTokensAsync(System.Linq.Expressions.Expression<Func<User, bool>> predicate)
             => _context.Users

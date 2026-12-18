@@ -1,6 +1,7 @@
 # LandingPages API
 
 [![CI](https://github.com/Nobless393/LandingPages-API/actions/workflows/ci.yml/badge.svg)](https://github.com/Nobless393/LandingPages-API/actions/workflows/ci.yml)
+[![Frontend](https://github.com/Nobless393/LandingPages-API/actions/workflows/frontend.yml/badge.svg)](https://github.com/Nobless393/LandingPages-API/actions/workflows/frontend.yml)
 
 API REST en **.NET 8** para gestionar **campañas de marketing, landing pages y leads** (contactos que llegan desde los formularios de las landings), con un pequeño CRM para que los asesores gestionen cada lead.
 
@@ -37,6 +38,7 @@ LandingPages.Persistence     EF Core, repositorios, Identity, JWT, email SMTP, s
 LandingPages.Infrastructure  Punto de extensión para servicios externos
 LandingPages.Api             Endpoints (Carter), configuración, middleware
 LandingPages.Tests           Pruebas unitarias (Unit/) y de integración (Integration/)
+frontend/                    Interfaz web en React + Vite: landing pública y panel de gestión
 ```
 
 ## Cómo arrancarlo
@@ -89,6 +91,24 @@ dotnet test LandingPages.Tests --collect "XPlat Code Coverage" --settings Landin
 
 En cada push, **GitHub Actions** compila, ejecuta las pruebas y comprueba que no haya paquetes con vulnerabilidades conocidas.
 
+## Frontend
+
+En la carpeta [`frontend/`](frontend/README.md) hay una interfaz en **React + TypeScript + Vite** que usa esta API:
+
+- **Landing pública** (`/l/{producto}`): pinta la landing, dibuja el formulario desde su JSON y envía el lead con la API key.
+- **Panel** (`/admin`): login con JWT, productos, campañas, landings con vista previa y gestión de leads según el rol.
+
+Para arrancarlo, con la API funcionando:
+
+```bash
+cd frontend
+cp .env.example .env.local   # pon la misma API key que ApiKeySettings:Secret
+npm install
+npm run dev                  # http://localhost:5173
+```
+
+Más detalles, y el formato del formulario de las landings, en [`frontend/README.md`](frontend/README.md).
+
 ## Configuración
 
 | Clave | Para qué sirve |
@@ -112,8 +132,8 @@ El orden de prioridad es el habitual de .NET: `appsettings.json` < `appsettings.
 | **API key** (landing pública) | Enviar leads, registrar cookies, leer una landing, productos y catálogos |
 | **Agent** | Ver y gestionar **solo sus leads** asignados |
 | **Designer** | Crear y editar productos, campañas y landings |
-| **Manager** | Lo anterior, más ver todos los leads, asignarlos y editarlos |
-| **Admin** | Todo, incluida la gestión de usuarios |
+| **Manager** | Lo anterior, más ver todos los leads, asignarlos y editarlos, y crear y editar asesores (solo rol Agent) |
+| **Admin** | Todo, incluida la gestión de usuarios de cualquier rol. Siempre debe quedar al menos un Admin activo: la API no deja desactivar ni quitar el rol al último (409) |
 
 - Login: mismo mensaje para usuario inexistente o contraseña incorrecta, y bloqueo de 15 minutos tras 5 intentos.
 - Refresh tokens guardados como hash SHA-256 y rotados en cada uso.
@@ -132,7 +152,7 @@ El orden de prioridad es el habitual de .NET: `appsettings.json` < `appsettings.
 | POST | `/api/v1/leadstatushistory/handlingLead` | Todos (solo lo propio si es Agent) |
 | CRUD | `/api/v1/campaign` · `/api/v1/landing` · `/api/v1/product` | Admin, Manager, Designer |
 | GET | `/api/v1/landing/landing-by-product/{nombre}` | API key |
-| CRUD | `/api/v1/user` | Admin |
+| CRUD | `/api/v1/user` | Admin (cualquier rol) · Manager (solo usuarios Agent) |
 
 La documentación completa está en Swagger.
 

@@ -32,5 +32,11 @@ namespace LandingPages.Domain.Identities.Errors
 
         public static Error Forbidden
             => Error.Forbidden("No tienes permiso para realizar esta acción.");
+
+        public static Error LastActiveAdmin
+            => Error.Conflict("Debe quedar al menos un administrador activo: no puedes desactivar ni quitar el rol al último.");
+
+        public static Error ManagerCanOnlyManageAgents
+            => Error.Forbidden("Un manager solo puede crear y editar usuarios con rol Agent.");
     }
 }
