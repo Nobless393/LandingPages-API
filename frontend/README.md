@@ -38,6 +38,10 @@ La API ya permite CORS desde `http://localhost:5173` (`AllowedOrigins` en `appse
 
 ## Probar el flujo completo
 
+**Lo más rápido:** arranca la API en Development con una base de datos vacía. Se crean datos de ejemplo (productos, campañas, landings, 14 leads y 4 usuarios con contraseña `Demo-1234!`). En la portada (`/`) y en el login verás esos usuarios; en el login basta con pulsar uno para rellenar el formulario. Prueba `/l/Ingles` para ver una landing publicada.
+
+Para hacerlo a mano desde cero:
+
 1. Entra en `/admin` con el usuario `admin` y la contraseña del seed (`SeedAdmin:Password`).
 2. **Productos**: crea un producto, por ejemplo `Ingles`.
 3. **Campañas**: crea una campaña activa para ese producto.

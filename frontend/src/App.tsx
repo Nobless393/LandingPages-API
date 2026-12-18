@@ -1,4 +1,5 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { HomePage } from './features/public/HomePage'
 import { LandingPage } from './features/public/LandingPage'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
@@ -13,23 +14,11 @@ import { LeadsPage } from './features/leads/LeadsPage'
 import { LeadDetailPage } from './features/leads/LeadDetailPage'
 import { UsersPage } from './features/users/UsersPage'
 
-function Home() {
-  return (
-    <main className="home">
-      <h1>LandingPages</h1>
-      <p>Frontend de la API LandingPages: landings públicas y panel de gestión de leads.</p>
-      <Link className="btn btn-primary" to="/admin">
-        Ir al panel
-      </Link>
-    </main>
-  )
-}
-
 export function AppRoutes() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/l/id/:landingId" element={<LandingPage />} />
         <Route path="/l/:productName" element={<LandingPage />} />
 

@@ -28,9 +28,13 @@ export function ProductsPage() {
   return (
     <section>
       <div className="page-head">
-        <h1>Productos</h1>
+        <div>
+          <h1>Productos</h1>
+          <p className="sub">
+            Cada campaña promociona un producto. La landing pública se busca por el nombre del producto.
+          </p>
+        </div>
       </div>
-      <p className="muted">Cada campaña promociona un producto. La landing pública se busca por el nombre del producto.</p>
 
       <form className="inline-form card" onSubmit={handleSubmit} noValidate>
         <div className="field">
@@ -41,7 +45,11 @@ export function ProductsPage() {
           Añadir
         </button>
       </form>
-      {formError && <p className="alert alert-error" role="alert">{formError}</p>}
+      {formError && (
+        <p className="alert alert-error" role="alert">
+          {formError}
+        </p>
+      )}
 
       {products.isLoading ? (
         <Loading />
@@ -71,7 +79,9 @@ export function ProductsPage() {
           </tbody>
         </table>
       ) : (
-        <p className="empty">Todavía no hay productos.</p>
+        <div className="empty">
+          <strong>Todavía no hay productos.</strong>Escribe el nombre arriba para crear el primero.
+        </div>
       )}
     </section>
   )

@@ -15,7 +15,13 @@ const withAuth = (ui: React.ReactElement) => <AuthProvider>{ui}</AuthProvider>
 
 const lead = (over: Partial<LeadDto>): LeadDto => ({
   leadId: 'lead-1',
-  landing: { id: 'land-1', templateName: 'ingles', title: 'Curso de inglés', description: '', state: true },
+  landing: {
+    id: 'land-1',
+    templateName: 'ingles',
+    title: 'Curso de inglés',
+    description: '',
+    state: true,
+  },
   campaign: { id: 10, name: 'Invierno', isActive: true },
   assignedTo: null,
   mangementLeadId: 1,
@@ -55,7 +61,9 @@ describe('LeadsPage', () => {
   })
 
   test('manager sees all leads and can filter', async () => {
-    renderWithProviders(withAuth(<LeadsPage />), { session: makeSession(['Manager']) })
+    renderWithProviders(withAuth(<LeadsPage />), {
+      session: makeSession(['Manager']),
+    })
     expect(await screen.findByText('Ana')).toBeInTheDocument()
     expect(screen.getByText('Pedro')).toBeInTheDocument()
     expect(screen.getByText('Luis Gómez')).toBeInTheDocument()
@@ -74,11 +82,39 @@ describe('LeadsPage', () => {
     expect(screen.queryByText('Ana')).not.toBeInTheDocument()
   })
 
+  test('pipeline counts each status and filters the table when a status is pressed', async () => {
+    renderWithProviders(withAuth(<LeadsPage />), {
+      session: makeSession(['Manager']),
+    })
+    await screen.findByText('Ana')
+    const pipeline = screen.getByRole('region', { name: 'Embudo de leads' })
+    const interesado = within(pipeline).getByRole('button', {
+      name: /Interesado\s*1/,
+    })
+    expect(within(pipeline).getByRole('button', { name: /Nuevo\s*1/ })).toHaveAttribute('aria-pressed', 'false')
+
+    await userEvent.click(interesado)
+    expect(interesado).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Estado')).toHaveValue('3')
+    expect(screen.queryByText('Ana')).not.toBeInTheDocument()
+    expect(screen.getByText('Pedro')).toBeInTheDocument()
+
+    await userEvent.click(interesado)
+    expect(screen.getByLabelText('Estado')).toHaveValue('')
+    expect(screen.getByText('Ana')).toBeInTheDocument()
+  })
+
   test('agent only loads own leads and has no assignment filter', async () => {
     vi.mocked(api.getLeadsAssignedTo).mockResolvedValue([
-      { ...lead({ responseDataJson: '{"nombre":"Marta"}' }), landing: { id: 'land-1', templateName: 'ingles' }, lastModified: null },
+      {
+        ...lead({ responseDataJson: '{"nombre":"Marta"}' }),
+        landing: { id: 'land-1', templateName: 'ingles' },
+        lastModified: null,
+      },
     ])
-    renderWithProviders(withAuth(<LeadsPage />), { session: makeSession(['Agent'], 'agent-1') })
+    renderWithProviders(withAuth(<LeadsPage />), {
+      session: makeSession(['Agent'], 'agent-1'),
+    })
     expect(await screen.findByText('Marta')).toBeInTheDocument()
     expect(api.getLeadsAssignedTo).toHaveBeenCalledWith('agent-1')
     expect(api.getLeads).not.toHaveBeenCalled()
@@ -88,7 +124,9 @@ describe('LeadsPage', () => {
   })
 
   test('rows link to detail', async () => {
-    renderWithProviders(withAuth(<LeadsPage />), { session: makeSession(['Manager']) })
+    renderWithProviders(withAuth(<LeadsPage />), {
+      session: makeSession(['Manager']),
+    })
     const row = (await screen.findByText('Ana')).closest('tr')!
     expect(within(row).getByRole('link', { name: 'Ver' })).toHaveAttribute('href', '/admin/leads/lead-1')
   })
@@ -117,13 +155,35 @@ describe('LeadDetailPage', () => {
   beforeEach(() => {
     vi.mocked(api.getLeadById).mockResolvedValue(detail())
     vi.mocked(api.getLeadHistory).mockResolvedValue([
-      { id: 2, leadId: 'lead-1', managementLeadId: 4, description: 'Enviada propuesta', lastModified: '2026-12-10T10:00:00Z' },
-      { id: 1, leadId: 'lead-1', managementLeadId: 1, description: 'Nuevo registro', lastModified: '2026-12-01T10:00:00Z' },
+      {
+        id: 2,
+        leadId: 'lead-1',
+        managementLeadId: 4,
+        description: 'Enviada propuesta',
+        lastModified: '2026-12-10T10:00:00Z',
+      },
+      {
+        id: 1,
+        leadId: 'lead-1',
+        managementLeadId: 1,
+        description: 'Nuevo registro',
+        lastModified: '2026-12-01T10:00:00Z',
+      },
     ])
     vi.mocked(api.getUsers).mockResolvedValue([
       user({}),
-      user({ userId: 'agent-2', name: 'Otra', lastName: 'Campaña', campaigns: [] }),
-      user({ userId: 'agent-3', name: 'Inactivo', lastName: 'X', isActive: false }),
+      user({
+        userId: 'agent-2',
+        name: 'Otra',
+        lastName: 'Campaña',
+        campaigns: [],
+      }),
+      user({
+        userId: 'agent-3',
+        name: 'Inactivo',
+        lastName: 'X',
+        isActive: false,
+      }),
     ])
     vi.mocked(api.addLeadHistory).mockResolvedValue(3)
     vi.mocked(api.assignLead).mockResolvedValue('ok')
@@ -148,14 +208,26 @@ describe('LeadDetailPage', () => {
   test('only allowed next statuses are offered and description is required', async () => {
     renderDetail(['Agent'])
     const select = await screen.findByLabelText('Nuevo estado')
-    const options = within(select).getAllByRole('option').map((o) => o.textContent)
-    expect(options).toEqual(['Selecciona…', 'Negociación', 'Cerrado - ganado', 'Cerrado - perdido', 'Contactar nuevamente'])
+    const options = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent)
+    expect(options).toEqual([
+      'Selecciona…',
+      'Negociación',
+      'Cerrado - ganado',
+      'Cerrado - perdido',
+      'Contactar nuevamente',
+    ])
     await userEvent.selectOptions(select, '5')
     await userEvent.click(screen.getByRole('button', { name: 'Registrar gestión' }))
     expect(screen.getByText('Describe la gestión realizada')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Descripción'), 'Llamada hecha')
     await userEvent.click(screen.getByRole('button', { name: 'Registrar gestión' }))
-    expect(api.addLeadHistory).toHaveBeenCalledWith({ leadId: 'lead-1', managementLeadId: 5, description: 'Llamada hecha' })
+    expect(api.addLeadHistory).toHaveBeenCalledWith({
+      leadId: 'lead-1',
+      managementLeadId: 5,
+      description: 'Llamada hecha',
+    })
   })
 
   test('closed lead has no management form', async () => {
@@ -169,11 +241,16 @@ describe('LeadDetailPage', () => {
     renderDetail(['Manager'])
     const select = await screen.findByLabelText('Asesor asignado')
     await screen.findByRole('option', { name: 'Luis Gómez' })
-    const names = within(select).getAllByRole('option').map((o) => o.textContent)
+    const names = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent)
     expect(names).toEqual(['Sin asignar', 'Luis Gómez'])
     await userEvent.selectOptions(select, 'agent-1')
     await userEvent.click(screen.getByRole('button', { name: 'Asignar' }))
-    expect(api.assignLead).toHaveBeenCalledWith({ leadId: 'lead-1', userId: 'agent-1' })
+    expect(api.assignLead).toHaveBeenCalledWith({
+      leadId: 'lead-1',
+      userId: 'agent-1',
+    })
   })
 
   test('agent cannot assign', async () => {

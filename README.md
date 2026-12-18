@@ -70,13 +70,30 @@ dotnet user-secrets set "SeedAdmin:Password" "Admin-Cambiame-123!"
 
 Al arrancar, la API aplica las migraciones y crea los roles, los estados de los leads y el primer administrador. En **Development**, si no configuras `SeedAdmin:Password`, genera una contraseña temporal y la muestra **una sola vez** en la consola.
 
+#### Datos de ejemplo (solo Development)
+
+Con `DemoData:Enabled = true` (ya activado en `appsettings.Development.json`) y una base de datos **sin productos**, la API crea al arrancar un escenario completo para probar el panel:
+
+- 3 productos (`Ingles`, `Marketing`, `Fotografia`), 3 campañas (una inactiva) y 3 landings con imagen (una oculta).
+- 14 leads repartidos por todos los estados, con su historial de gestiones.
+- 4 usuarios, todos con la contraseña `Demo-1234!`:
+
+| Usuario | Rol | Qué ve |
+|---|---|---|
+| `manager.demo` | Manager | Todos los leads, reparto a asesores, contenido y su equipo de asesores |
+| `disenadora.demo` | Designer | Productos, campañas y landings (no ve leads) |
+| `asesor1.demo` | Agent | Solo sus leads asignados |
+| `asesor2.demo` | Agent | Otro asesor, con leads de otras campañas |
+
+Si tu base de datos ya tiene productos no se crea nada (para no mezclar datos). Para verlos, borra la base de datos (`dotnet ef database drop --project LandingPages.Persistence --startup-project LandingPages.Api`) y vuelve a arrancar. En producción la opción no está activada.
+
 ### Tests
 
 ```bash
 dotnet test LandingPages.Tests
 ```
 
-**159 pruebas** y **~93 % de cobertura de líneas** (sin contar las migraciones). No hace falta SQL Server: los tests levantan la API completa con SQLite en memoria y sustituyen el SMTP por un buzón falso.
+**188 pruebas** y **~93 % de cobertura de líneas** (sin contar las migraciones). No hace falta SQL Server: los tests levantan la API completa con SQLite en memoria y sustituyen el SMTP por un buzón falso.
 
 | Tipo | Qué cubre |
 |---|---|

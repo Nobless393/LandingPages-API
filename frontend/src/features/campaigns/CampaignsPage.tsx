@@ -9,7 +9,10 @@ import { CampaignForm } from './CampaignForm'
 
 export function CampaignsPage() {
   const qc = useQueryClient()
-  const campaigns = useQuery({ queryKey: ['campaigns'], queryFn: getCampaigns })
+  const campaigns = useQuery({
+    queryKey: ['campaigns'],
+    queryFn: getCampaigns,
+  })
   const products = useQuery({ queryKey: ['products'], queryFn: getProducts })
   const [editing, setEditing] = useState<CampaignDto | 'new' | null>(null)
   const [deleting, setDeleting] = useState<CampaignDto | null>(null)
@@ -42,7 +45,10 @@ export function CampaignsPage() {
   return (
     <section>
       <div className="page-head">
-        <h1>Campañas</h1>
+        <div>
+          <h1>Campañas</h1>
+          <p className="sub">Periodos de captación de un producto. Si la desactivas, sus landings dejan de verse.</p>
+        </div>
         <button className="btn btn-primary" onClick={() => setEditing('new')}>
           Nueva campaña
         </button>
@@ -88,7 +94,9 @@ export function CampaignsPage() {
           </tbody>
         </table>
       ) : (
-        <p className="empty">Todavía no hay campañas.</p>
+        <div className="empty">
+          <strong>Todavía no hay campañas.</strong>Crea una para poder publicar landings y repartir leads.
+        </div>
       )}
 
       {editing && (

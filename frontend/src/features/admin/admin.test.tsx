@@ -39,8 +39,16 @@ function Admin() {
 }
 
 const auth = (roles: string[]): AuthResponse => ({
-  userId: 'u1', name: 'Ana', lastName: 'Ruiz', userName: 'ana', email: 'a@x.com',
-  accessToken: 'acc', refreshToken: 'ref', expiresIn: 3600, roles: roles.map((name) => ({ name })), permissions: [],
+  userId: 'u1',
+  name: 'Ana',
+  lastName: 'Ruiz',
+  userName: 'ana',
+  email: 'a@x.com',
+  accessToken: 'acc',
+  refreshToken: 'ref',
+  expiresIn: 3600,
+  roles: roles.map((name) => ({ name })),
+  permissions: [],
 })
 
 async function doLogin() {
@@ -60,7 +68,9 @@ test('login stores session and goes to the first menu entry', async () => {
 
 test('login honours ?next=', async () => {
   vi.mocked(api.login).mockResolvedValue(auth(['Manager']))
-  renderWithProviders(<Admin />, { route: '/admin/login?next=%2Fadmin%2Fleads' })
+  renderWithProviders(<Admin />, {
+    route: '/admin/login?next=%2Fadmin%2Fleads',
+  })
   await doLogin()
   expect(await screen.findByText('Pantalla leads')).toBeInTheDocument()
 })
@@ -85,12 +95,18 @@ test('guard redirects to login with next', async () => {
 })
 
 test('role not allowed sees permission message', async () => {
-  renderWithProviders(<Admin />, { route: '/admin/leads', session: makeSession(['Designer']) })
+  renderWithProviders(<Admin />, {
+    route: '/admin/leads',
+    session: makeSession(['Designer']),
+  })
   expect(await screen.findByText('No tienes permiso para ver esta sección')).toBeInTheDocument()
 })
 
 test('menu follows roles and logout clears session', async () => {
-  renderWithProviders(<Admin />, { route: '/admin/leads', session: makeSession(['Agent']) })
+  renderWithProviders(<Admin />, {
+    route: '/admin/leads',
+    session: makeSession(['Agent']),
+  })
   const nav = await screen.findByRole('navigation')
   expect(nav).toHaveTextContent('Mis leads')
   expect(nav).not.toHaveTextContent('Campañas')
@@ -102,7 +118,10 @@ test('menu follows roles and logout clears session', async () => {
 
 test('change password', async () => {
   vi.mocked(api.changePassword).mockResolvedValue(undefined)
-  renderWithProviders(<Admin />, { route: '/admin/campaigns', session: makeSession(['Admin']) })
+  renderWithProviders(<Admin />, {
+    route: '/admin/campaigns',
+    session: makeSession(['Admin']),
+  })
   await userEvent.click(await screen.findByRole('button', { name: /Ana/ }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Cambiar contraseña' }))
   await userEvent.type(screen.getByLabelText('Contraseña actual'), 'vieja')
@@ -114,7 +133,10 @@ test('change password', async () => {
 })
 
 test('change password mismatch', async () => {
-  renderWithProviders(<Admin />, { route: '/admin/campaigns', session: makeSession(['Admin']) })
+  renderWithProviders(<Admin />, {
+    route: '/admin/campaigns',
+    session: makeSession(['Admin']),
+  })
   await userEvent.click(await screen.findByRole('button', { name: /Ana/ }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Cambiar contraseña' }))
   await userEvent.type(screen.getByLabelText('Contraseña actual'), 'vieja')
@@ -126,9 +148,19 @@ test('change password mismatch', async () => {
 })
 
 test('session cleared elsewhere (failed refresh) sends user to login', async () => {
-  renderWithProviders(<Admin />, { route: '/admin/campaigns', session: makeSession(['Admin']) })
+  renderWithProviders(<Admin />, {
+    route: '/admin/campaigns',
+    session: makeSession(['Admin']),
+  })
   await screen.findByText('Pantalla campañas')
   act(() => tokenStore.clear())
   // La redirección ocurre tras el re-render: hay que esperarla, no comprobarla al instante.
   await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/login'))
+})
+
+test('demo users fill the login form in development', async () => {
+  renderWithProviders(<Admin />, { route: '/admin/login' })
+  await userEvent.click(screen.getByRole('button', { name: /manager\.demo/ }))
+  expect(screen.getByLabelText('Usuario')).toHaveValue('manager.demo')
+  expect(screen.getByLabelText('Contraseña')).toHaveValue('Demo-1234!')
 })

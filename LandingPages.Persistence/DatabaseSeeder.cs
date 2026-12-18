@@ -37,6 +37,10 @@ namespace LandingPages.Persistence
             await SeedLeadStatusesAsync(context, logger);
             await SeedModulesAsync(context);
             await SeedAdminAsync(services, configuration, environment, logger);
+
+            // Datos de ejemplo: solo si se activa expresamente (appsettings.Development.json lo hace).
+            if (configuration.GetValue("DemoData:Enabled", false))
+                await DemoDataSeeder.SeedAsync(services);
         }
 
         private static async Task SeedRolesAsync(IServiceProvider services)
