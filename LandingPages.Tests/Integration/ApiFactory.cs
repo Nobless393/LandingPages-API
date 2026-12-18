@@ -81,3 +81,16 @@ namespace LandingPages.Tests
         protected override string EnvironmentName => "Development";
     }
 }
+
+namespace LandingPages.Tests
+{
+    /// <summary>API con los datos de ejemplo activados (DemoData:Enabled = true).</summary>
+    public sealed class DemoDataApiFactory : ApiFactory
+    {
+        protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting("DemoData:Enabled", "true");
+        }
+    }
+}

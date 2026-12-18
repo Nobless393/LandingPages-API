@@ -34,12 +34,19 @@ export function LandingsPage() {
   return (
     <section>
       <div className="page-head">
-        <h1>Landings</h1>
+        <div>
+          <h1>Landings</h1>
+          <p className="sub">Las páginas públicas con su formulario. Cada envío llega como lead.</p>
+        </div>
         <Link className="btn btn-primary" to="/admin/landings/new">
           Nueva landing
         </Link>
       </div>
-      {toggleError && <p className="alert alert-error" role="alert">{toggleError}</p>}
+      {toggleError && (
+        <p className="alert alert-error" role="alert">
+          {toggleError}
+        </p>
+      )}
 
       {landings.isLoading ? (
         <Loading />
@@ -62,7 +69,9 @@ export function LandingsPage() {
               const img = imageUrl(l.image)
               return (
                 <tr key={l.id}>
-                  <td className="thumb-col">{img ? <img className="thumb" src={img} alt="" /> : <span className="thumb thumb-empty" />}</td>
+                  <td className="thumb-col">
+                    {img ? <img className="thumb" src={img} alt="" /> : <span className="thumb thumb-empty" />}
+                  </td>
                   <td>
                     <strong>{l.title}</strong>
                     <div className="muted small">{l.templateName}</div>
@@ -106,7 +115,9 @@ export function LandingsPage() {
           </tbody>
         </table>
       ) : (
-        <p className="empty">Todavía no hay landings. Crea primero un producto y una campaña.</p>
+        <div className="empty">
+          <strong>Todavía no hay landings.</strong>Crea primero un producto y una campaña, y luego la landing.
+        </div>
       )}
 
       {deleting && (

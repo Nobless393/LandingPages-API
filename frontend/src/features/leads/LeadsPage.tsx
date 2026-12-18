@@ -6,13 +6,10 @@ import type { LeadListItem } from '../../api/types'
 import { useAuth } from '../../auth/useAuth'
 import { can } from '../../domain/roles'
 import { LEAD_STATUS } from '../../domain/leadStatus'
-import { Badge, ErrorMessage, Loading } from '../../components/Status'
+import { ErrorMessage, Loading, StatusPill } from '../../components/Status'
+import { Avatar } from '../../components/Brand'
 import { leadSummary, userLabel } from './leadUtils'
-
-export function StatusBadge({ id, name }: { id: number; name?: string }) {
-  const tone = id === 6 ? 'ok' : id === 7 ? 'off' : id === 1 ? 'info' : 'warn'
-  return <Badge tone={tone}>{name || LEAD_STATUS[id] || `Estado ${id}`}</Badge>
-}
+import { Pipeline } from './Pipeline'
 
 export function LeadsPage() {
   const { session } = useAuth()
@@ -24,22 +21,40 @@ export function LeadsPage() {
     queryKey: ['leads', all ? 'all' : userId],
     queryFn: () => (all ? getLeads() : getLeadsAssignedTo(userId)),
   })
-  const users = useQuery({ queryKey: ['users'], queryFn: getUsers, enabled: all })
+  const users = useQuery({
+    queryKey: ['users'],
+    queryFn: getUsers,
+    enabled: all,
+  })
 
   const [status, setStatus] = useState('')
   const [campaign, setCampaign] = useState('')
   const [assignment, setAssignment] = useState('')
   const [search, setSearch] = useState('')
 
-  const userNames = useMemo(
-    () => new Map((users.data ?? []).map((u) => [u.userId, userLabel(u)])),
-    [users.data],
-  )
+  const userNames = useMemo(() => new Map((users.data ?? []).map((u) => [u.userId, userLabel(u)])), [users.data])
   const campaigns = useMemo(() => {
     const m = new Map<number, string>()
     leads.data?.forEach((l) => l.campaign && m.set(l.campaign.id, l.campaign.name))
     return [...m.entries()]
   }, [leads.data])
+
+  // El embudo cuenta con los demás filtros aplicados, pero sin el de estado (para poder cambiarlo).
+  const statusCounts = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const counts: Record<number, number> = {}
+    for (const l of leads.data ?? []) {
+      if (campaign && l.campaign?.id !== Number(campaign)) continue
+      if (assignment === 'unassigned' && l.assignedTo) continue
+      if (assignment === 'assigned' && !l.assignedTo) continue
+      if (q) {
+        const s = leadSummary(l.responseDataJson)
+        if (!`${s.name} ${s.contact}`.toLowerCase().includes(q)) continue
+      }
+      counts[l.mangementLeadId] = (counts[l.mangementLeadId] ?? 0) + 1
+    }
+    return counts
+  }, [leads.data, campaign, assignment, search])
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -58,21 +73,37 @@ export function LeadsPage() {
   return (
     <section>
       <div className="page-head">
-        <h1>{all ? 'Leads' : 'Mis leads'}</h1>
-        <span className="muted">{leads.data ? `${rows.length} de ${leads.data.length}` : ''}</span>
+        <div>
+          <h1>{all ? 'Leads' : 'Mis leads'}</h1>
+          <p className="sub">
+            {all
+              ? 'Contactos que llegan desde las landings. Asígnalos a un asesor y sigue su avance.'
+              : 'Los contactos que tienes asignados. Registra cada gestión para avanzar su estado.'}
+          </p>
+        </div>
+        <span className="muted num">{leads.data ? `${rows.length} de ${leads.data.length}` : ''}</span>
       </div>
+
+      {!!leads.data?.length && <Pipeline counts={statusCounts} selected={status} onSelect={setStatus} />}
 
       <div className="filters card">
         <div className="field">
           <label htmlFor="f-search">Buscar</label>
-          <input id="f-search" placeholder="Nombre, correo o teléfono" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input
+            id="f-search"
+            placeholder="Nombre, correo o teléfono"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
         <div className="field">
           <label htmlFor="f-status">Estado</label>
           <select id="f-status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Todos</option>
             {Object.entries(LEAD_STATUS).map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
+              <option key={id} value={id}>
+                {name}
+              </option>
             ))}
           </select>
         </div>
@@ -81,7 +112,9 @@ export function LeadsPage() {
           <select id="f-campaign" value={campaign} onChange={(e) => setCampaign(e.target.value)}>
             <option value="">Todas</option>
             {campaigns.map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
+              <option key={id} value={id}>
+                {name}
+              </option>
             ))}
           </select>
         </div>
@@ -102,7 +135,12 @@ export function LeadsPage() {
       ) : leads.isError ? (
         <ErrorMessage error={leads.error} onRetry={() => leads.refetch()} />
       ) : !leads.data?.length ? (
-        <p className="empty">{all ? 'Todavía no ha llegado ningún lead.' : 'No tienes leads asignados.'}</p>
+        <div className="empty">
+          <strong>{all ? 'Todavía no ha llegado ningún lead.' : 'No tienes leads asignados.'}</strong>
+          {all
+            ? 'Publica una landing y rellena su formulario para ver aquí el primero.'
+            : 'Cuando un manager te asigne un lead aparecerá aquí.'}
+        </div>
       ) : !rows.length ? (
         <p className="empty">Ningún lead coincide con los filtros.</p>
       ) : (
@@ -120,22 +158,31 @@ export function LeadsPage() {
             {rows.map(({ lead, summary }) => (
               <tr key={lead.leadId}>
                 <td>
-                  <strong>{summary.name}</strong>
-                  {summary.contact && <div className="muted small">{summary.contact}</div>}
+                  <div className="person">
+                    <Avatar name={summary.name} />
+                    <div>
+                      <strong>{summary.name}</strong>
+                      {summary.contact && <div className="muted small">{summary.contact}</div>}
+                    </div>
+                  </div>
                 </td>
                 <td>{lead.campaign?.name ?? '—'}</td>
-                <td><StatusBadge id={lead.mangementLeadId} name={lead.managementName} /></td>
+                <td>
+                  <StatusPill id={lead.mangementLeadId} name={lead.managementName} />
+                </td>
                 {all && (
                   <td>
                     {lead.assignedTo ? (
-                      userNames.get(lead.assignedTo) ?? 'Asesor'
+                      (userNames.get(lead.assignedTo) ?? 'Asesor')
                     ) : (
                       <span className="muted">Sin asignar</span>
                     )}
                   </td>
                 )}
                 <td className="actions-col">
-                  <Link className="btn btn-small" to={`/admin/leads/${lead.leadId}`}>Ver</Link>
+                  <Link className="btn btn-small" to={`/admin/leads/${lead.leadId}`}>
+                    Ver
+                  </Link>
                 </td>
               </tr>
             ))}

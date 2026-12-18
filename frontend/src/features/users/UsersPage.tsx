@@ -17,7 +17,10 @@ export function UsersPage() {
 
   const users = useQuery({ queryKey: ['users'], queryFn: getUsers })
   const roles = useQuery({ queryKey: ['roles'], queryFn: getRoles })
-  const campaigns = useQuery({ queryKey: ['campaigns'], queryFn: getCampaigns })
+  const campaigns = useQuery({
+    queryKey: ['campaigns'],
+    queryFn: getCampaigns,
+  })
   const [editing, setEditing] = useState<UserResponse | 'new' | null>(null)
   const [roleFilter, setRoleFilter] = useState('')
 
@@ -27,7 +30,12 @@ export function UsersPage() {
   const visible = useMemo(
     () =>
       (users.data ?? [])
-        .filter((u) => canEditUser(myRoles, u.roles.map((r) => r.name)))
+        .filter((u) =>
+          canEditUser(
+            myRoles,
+            u.roles.map((r) => r.name),
+          ),
+        )
         .filter((u) => !roleFilter || u.roles.some((r) => r.name === roleFilter))
         .sort((a, b) => fullName(a).localeCompare(fullName(b), 'es')),
     [users.data, myRoles, roleFilter],
@@ -94,7 +102,9 @@ export function UsersPage() {
                   </div>
                 </td>
                 <td>{u.roles.map((r) => r.name).join(', ')}</td>
-                <td>{u.campaigns.length ? u.campaigns.map((c) => c.name).join(', ') : <span className="muted">—</span>}</td>
+                <td>
+                  {u.campaigns.length ? u.campaigns.map((c) => c.name).join(', ') : <span className="muted">—</span>}
+                </td>
                 <td>{u.isActive ? <Badge tone="ok">Activo</Badge> : <Badge tone="off">Inactivo</Badge>}</td>
                 <td className="actions-col">
                   <button className="btn btn-small" aria-label={`Editar ${fullName(u)}`} onClick={() => setEditing(u)}>
@@ -106,7 +116,12 @@ export function UsersPage() {
           </tbody>
         </table>
       ) : (
-        <p className="empty">{isAdmin ? 'No hay usuarios con ese filtro.' : 'Todavía no tienes asesores.'}</p>
+        <div className="empty">
+          <strong>{isAdmin ? 'No hay usuarios con ese filtro.' : 'Todavía no tienes asesores.'}</strong>
+          {isAdmin
+            ? 'Cambia el filtro o crea un usuario nuevo.'
+            : 'Crea un asesor y asígnale campañas para repartirle leads.'}
+        </div>
       )}
 
       {editing && (
